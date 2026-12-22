@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZ-104 Quiz</title>
+<link rel="stylesheet" href="css/stile.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marchio">AZ-104 <span>Quiz</span></div>
+  <nav id="menu">
+    <button data-vista="studia">Studia</button>
+    <button data-vista="esercitazione">Esercitazione</button>
+    <button data-vista="esame">Esame</button>
+    <button data-vista="sbagliate">Sbagliate <span id="n-sbagliate" class="pill"></span></button>
+    <button data-vista="statistiche">Statistiche</button>
+  </nav>
+  <div class="azioni">
+    <button id="esporta" title="Salva i progressi in un file">Esporta</button>
+    <button id="importa" title="Carica i progressi da un file">Importa</button>
+    <input type="file" id="file-import" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main id="vista"></main>
+<aside id="cassetto" class="cassetto" hidden>
+  <div class="cassetto-testa"><strong id="cassetto-titolo"></strong><button id="cassetto-chiudi" aria-label="Chiudi">✕</button></div>
+  <div id="cassetto-corpo" class="appunti"></div>
+</aside>
+<div id="finestra" class="finestra" hidden><div class="finestra-box" id="finestra-box"></div></div>
+<div id="avviso" class="avviso" hidden></div>
+<script src="js/dati.js"></script>
+<script src="js/md.js"></script>
+<script src="js/motore.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
