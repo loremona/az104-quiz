@@ -3,9 +3,9 @@
 App offline per prepararsi all'esame AZ-104: studio degli appunti, esercitazioni con soluzione, simulazione d'esame.
 
 ## Come si apre
-Doppio clic su `index.html` (Chrome o Firefox). Non serve internet né installare niente.
+Online su GitHub Pages, oppure in locale con doppio clic su `index.html` (Chrome o Firefox): non serve internet né installare niente.
 
-Se `js/dati.js` manca o la banca è cambiata, rigeneralo:
+Quando la banca o gli appunti cambiano, rigenera i dati:
 
 ```
 python3 costruisci.py            # legge ~/studio/AZ-104 (banca.json + appunti/base)

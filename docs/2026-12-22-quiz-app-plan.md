@@ -7,7 +7,6 @@
 
 ## Global Constraints
 - Nessuna dipendenza da installare; apertura da file://.
-- Commit con `git -c user.name=lore -c user.email=lore@localhost`, mai l'email reale.
 - Banca: branch `formati-nuovi` in `~/studio/AZ-104`; app: repo `~/Progetti/az104-quiz` (main, solo locale).
 
 ## Review Focus
