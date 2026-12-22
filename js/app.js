@@ -85,7 +85,9 @@
   function caricaEsame() {
     try {
       const e = JSON.parse(localStorage.getItem(CHIAVE_ESAME));
-      if (e && Array.isArray(e.domande) && e.domande.every(id => PER_ID[id])) return e;
+      const ogg = v => !!v && typeof v === "object" && !Array.isArray(v);
+      if (ogg(e) && Array.isArray(e.domande) && e.domande.length && e.domande.every(id => PER_ID[id]) && ogg(e.risposte)
+        && ogg(e.segnate) && typeof e.fine === "number" && typeof e.inizio === "number") return e;
     } catch (err) { /* niente esame */ }
     return null;
   }
@@ -112,7 +114,8 @@
       let x;
       try { x = JSON.parse(r.result); } catch (e) { x = null; }
       if (!M.valida(x)) { avviso("Il file non è un file di progressi di questa app: niente è cambiato."); return; }
-      stato = M.unisci(stato, x); salva();
+      try { stato = M.unisci(stato, x); } catch (e) { avviso("Il file è danneggiato: niente è cambiato."); return; }
+      salva();
       avviso("Progressi importati e uniti a quelli di questo dispositivo.");
       mostra(vista);
     };
@@ -175,18 +178,20 @@
   }
 
   function renderOrdine(q, ctx) {
-    let r = ctx.risposta;
-    if (!r) { r = M.mescola(q.passi, M.rng(ctx.seme)); ctx.cambia(r, true); }
+    const data = Array.isArray(ctx.risposta);
+    const r = data ? ctx.risposta : M.mescola(q.passi, M.rng(ctx.seme));
     const sposta = (i, d) => { const a = r.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; ctx.cambia(a); };
-    const box = h("div", {}, h("div", { class: "suggerimento" }, "Metti i passaggi nell'ordine giusto con le frecce."));
+    const box = h("div", {}, h("div", { class: "suggerimento" }, "Metti i passaggi nell'ordine giusto con le frecce."
+      + (!data && !ctx.mostra ? " Se l'ordine ti sembra già giusto, premi \"Questo ordine va bene\"." : "")));
     const lista = h("div", { class: "passi" });
     r.forEach((p, i) => {
-      const cls = ctx.mostra ? (p === q.passi[i] ? "passo giusto" : "passo sbagliato") : "passo";
+      const cls = ctx.mostra && data ? (p === q.passi[i] ? "passo giusto" : "passo sbagliato") : "passo";
       lista.appendChild(h("div", { class: cls }, h("span", { class: "n" }, i + 1 + "."), h("span", { class: "t" }, p),
         ctx.mostra ? null : h("button", { class: "btn piccolo", disabled: i === 0, onclick: () => sposta(i, -1), "aria-label": "Su" }, "↑"),
         ctx.mostra ? null : h("button", { class: "btn piccolo", disabled: i === r.length - 1, onclick: () => sposta(i, 1), "aria-label": "Giù" }, "↓")));
     });
     box.appendChild(lista);
+    if (!data && !ctx.mostra) box.appendChild(h("p", {}, h("button", { class: "btn piccolo", onclick: () => ctx.cambia(r.slice()) }, "Questo ordine va bene")));
     return box;
   }
 
@@ -489,6 +494,7 @@
       if (vecchi.length) main.appendChild(h("div", { class: "carta" }, h("h2", {}, "Ultimi esami"), tabellaEsami(vecchi)));
       return;
     }
+    if (!esame.consegnato && Date.now() >= esame.fine) consegna(true, true);
     if (esame.consegnato) return risultatoEsame(main);
     if (esame.riepilogo) return riepilogoEsame(main);
     domandaEsame(main);
@@ -510,7 +516,8 @@
       el.textContent = m + ":" + String(sec).padStart(2, "0");
       el.classList.toggle("poco", resto < 10 * 60000);
     };
-    tick(); timer = setInterval(tick, 1000);
+    tick();
+    if (!esame.consegnato) timer = setInterval(tick, 1000);
   }
 
   function barraEsame(destra) {
@@ -567,8 +574,10 @@
           () => consegna(false), "Consegna") }, "Consegna l'esame"))));
   }
 
-  function consegna(scaduto) {
+  function consegna(scaduto, silenzioso) {
     clearInterval(timer);
+    if (!esame || esame.consegnato) return;
+    chiudiFinestra();
     const esiti = esame.domande.map(id => M.valuta(PER_ID[id], esame.risposte[id]).ok);
     const p = M.punteggio(esiti);
     const aree = {};
@@ -583,7 +592,7 @@
     Object.assign(esame, { consegnato: true, riepilogo: false, esiti, risultato: p, secondi, scaduto, rivedi: null });
     salvaEsame();
     if (scaduto) avviso("Tempo scaduto: l'esame è stato consegnato.");
-    mostra("esame");
+    if (vista === "esame" && !silenzioso) mostra("esame");
   }
 
   function risultatoEsame(main) {

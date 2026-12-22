@@ -93,6 +93,17 @@
     const n = a => e.filter(q => q.area === a && !q.caso).length;
     eq([n("ID"), n("ST"), n("CO"), n("NE"), n("MO"), n("FO")], [11, 8, 11, 9, 6, 0]);
   });
+  t("elenco di id: i gruppi Yes/No tornano interi", () => {
+    eq(M.scegli(banca, { n: 0, ids: ["g2"], seme: 1 }).map(q => q.id), ["g1", "g2", "g3"]);
+    eq(M.scegli(banca, { n: 0, ids: ["c3"], seme: 1 }).length, 5);
+  });
+  t("valida rifiuta campi null o liste con elementi non oggetto", () => {
+    const s = M.statoVuoto();
+    ok(!M.valida(Object.assign({}, s, { sbagliate: null })));
+    ok(!M.valida(Object.assign({}, s, { segnalazioni: [null] })));
+    ok(!M.valida(Object.assign({}, s, { esami: [3] })));
+    ok(!M.valida(Object.assign({}, s, { domande: [] })));
+  });
   t("punteggio su 1000, si passa a 700", () => {
     eq(M.punteggio([true, true, true, false]), { punteggio: 750, superato: true, giuste: 3, totale: 4 });
     eq(M.punteggio([true, false, false]).superato, false);

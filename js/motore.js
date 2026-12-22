@@ -92,7 +92,10 @@
   function filtra(domande, o) {
     o = o || {};
     let qs = domande;
-    if (o.ids) { const s = new Set(o.ids); return qs.filter(q => s.has(q.id)); }
+    if (o.ids) { // unità intere: un'affermazione Yes/No porta con sé il suo gruppo (lo Scenario sta nella prima)
+      const s = new Set(o.ids);
+      return unita(qs).filter(u => u.some(q => s.has(q.id))).flat();
+    }
     if (o.sezione) return qs.filter(q => q.part === o.sezione.part && q.sezione === o.sezione.n);
     if (o.parti && o.parti.length) qs = qs.filter(q => o.parti.includes(q.part));
     else qs = qs.filter(q => !q.caso);
@@ -169,8 +172,10 @@
   }
 
   function valida(x) {
-    return !!x && typeof x === "object" && x.v === 1 && typeof x.domande === "object" && x.domande !== null
-      && typeof x.sbagliate === "object" && Array.isArray(x.segnalazioni) && Array.isArray(x.esami);
+    const oggetto = v => !!v && typeof v === "object" && !Array.isArray(v);
+    const lista = v => Array.isArray(v) && v.every(oggetto);
+    return oggetto(x) && x.v === 1 && oggetto(x.domande) && oggetto(x.sbagliate) && lista(x.segnalazioni) && lista(x.esami)
+      && (x.letti === undefined || oggetto(x.letti)) && Object.values(x.domande).every(oggetto);
   }
 
   function unisci(a, b) {
