@@ -1,7 +1,7 @@
 # App quiz AZ-104 (versione PC) — design
 
 ## Perché
-Dopo i video di John Savill serve un'app per prepararsi all'esame AZ-104. Deve servire un'app per **imparare i concetti**, non per memorizzare le domande:
+Dopo i video di John Savill serve un'app per prepararsi all'esame AZ-104. Deve servire a **imparare i concetti**, non per memorizzare le domande:
 dopo ogni risposta deve poter leggere la teoria come dai PDF. Poi la stessa app diventerà un APK (fase successiva).
 
 ## Obiettivi
