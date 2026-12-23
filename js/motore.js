@@ -97,7 +97,7 @@
       const s = new Set(o.ids);
       return unita(qs).filter(u => u.some(q => s.has(q.id))).flat();
     }
-    if (o.sezione) return qs.filter(q => q.part === o.sezione.part && q.sezione === o.sezione.n);
+    if (o.sezione) return qs.filter(q => (q.rif || q.part) === o.sezione.part && q.sezione === o.sezione.n);
     if (o.parti && o.parti.length) qs = qs.filter(q => o.parti.includes(q.part));
     else qs = qs.filter(q => !q.caso);
     if (o.formato === "nuovi") qs = qs.filter(q => NUOVI.has(q.tipo));

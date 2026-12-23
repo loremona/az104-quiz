@@ -118,6 +118,10 @@
       eq(new Set(e.slice(-5).map(q => q.caso)).size, 1, "case study in fondo");
     }
   });
+  t("sezione degli appunti: prende anche le domande dei case study che puntano lì (rif)", () => {
+    const B = [Q("a1", { part: "06", sezione: 6 }), Q("a2", { part: "CS", rif: "06", sezione: 6, caso: "X" }), Q("a3", { part: "06", sezione: 7 })];
+    eq(M.filtra(B, { sezione: { part: "06", n: 6 } }).map(q => q.id).sort(), ["a1", "a2"]);
+  });
   t("elenco di id: i gruppi Yes/No tornano interi", () => {
     eq(M.scegli(banca, { n: 0, ids: ["g2"], seme: 1 }).map(q => q.id), ["g1", "g2", "g3"]);
     eq(M.scegli(banca, { n: 0, ids: ["c3"], seme: 1 }).length, 5);

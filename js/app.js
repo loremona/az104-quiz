@@ -599,7 +599,7 @@
 
   function risultatoEsame(main) {
     if (esame.rivedi !== null && esame.rivedi !== undefined) return rivediEsame(main);
-    const p = esame.risultato;
+    const p = M.punteggio(esame.esiti || []); // ricalcolato: gli esami salvati prima avevano il punteggio su 1000
     const griglia = h("div", { class: "griglia" });
     esame.domande.forEach((id, i) => griglia.appendChild(h("button", { class: "cella " + (esame.esiti[i] ? "giusto" : "sbagliato"),
       onclick: () => { esame.rivedi = i; salvaEsame(); mostra("esame"); } }, String(i + 1))));
