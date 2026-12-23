@@ -16,8 +16,9 @@ python3 costruisci.py            # legge ~/studio/AZ-104 (banca.json + appunti/b
   "Fai le domande di questa sezione".
 - **Esercitazione:** 10/20/30/50/tutte le domande, mischiate o per Part, filtro per formato. Dopo ogni risposta:
   soluzione, perché di ogni opzione, link a Microsoft Learn e **Rivedi il concetto** (la sezione degli appunti a lato).
-- **Esame:** 50 domande (45 pesate per area + 1 case study), 100 minuti, segna per revisione, riepilogo, consegna,
-  punteggio su 1000 (si passa a 700), revisione con soluzioni. Il tempo continua anche se chiudi la pagina.
+- **Esame:** 50 domande (45 pesate per area + 1 case study su 8), 100 minuti; al massimo 30 a risposta singola,
+  almeno 15 con materiale da leggere, almeno una serie Yes/No, al massimo 3 domande di una riga; segna per revisione, riepilogo, consegna,
+  risultato in percentuale (obiettivo 80%), revisione con soluzioni. Il tempo continua anche se chiudi la pagina.
 - **Sbagliate:** le domande sbagliate; escono dopo 2 risposte giuste di fila.
 - **Statistiche:** per area e per Part, storico esami, segnalazioni (⚑ Segnala su ogni domanda).
 - **Esporta / Importa:** salva i progressi in un file e caricali su un altro dispositivo (vengono uniti, vince la risposta più recente).

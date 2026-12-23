@@ -93,6 +93,31 @@
     const n = a => e.filter(q => q.area === a && !q.caso).length;
     eq([n("ID"), n("ST"), n("CO"), n("NE"), n("MO"), n("FO")], [11, 8, 11, 9, 6, 0]);
   });
+  t("esame: max 30 singole, almeno 15 da leggere, una serie Yes/No, max 3 corte, pesi per area", () => {
+    const B = [], lungo = "x".repeat(150), corto = "Short question?";
+    let k = 0;
+    for (const a of ["ID", "ST", "CO", "NE", "MO", "FO"]) {
+      for (let i = 0; i < 40; i++) B.push(Q("s" + k++, { area: a, testo: corto }));
+      for (let i = 0; i < 20; i++) B.push(Q("s" + k++, { area: a, testo: lungo }));
+      for (let i = 0; i < 10; i++) B.push(Q("s" + k++, { area: a, testo: lungo, lettura: true }));
+      for (let i = 0; i < 10; i++) B.push(Q("s" + k++, { area: a, tipo: "m", testo: lungo }));
+      for (let i = 0; i < 6; i++) B.push(Q("s" + k++, { area: a, tipo: "c", testo: corto, lettura: true }));
+    }
+    for (const a of ["NE", "ID"]) for (let g = 0; g < 2; g++) for (let i = 0; i < 3; i++)
+      B.push(Q("y" + k++, { area: a, tipo: "yn", gruppo: a + g, testo: i ? corto : "**Scenario** " + lungo, lettura: !i }));
+    for (const c of ["A", "B"]) for (let i = 0; i < 5; i++) B.push(Q("k" + k++, { area: "CO", caso: c, testo: corto, lettura: true }));
+    for (let seme = 1; seme <= 25; seme++) {
+      const e = M.scegliEsame(B, seme), sparse = e.filter(q => !q.caso);
+      eq(e.length, 50, "lunghezza");
+      const n = a => sparse.filter(q => q.area === a).length;
+      eq([n("ID"), n("ST"), n("CO"), n("NE"), n("MO"), n("FO")], [11, 8, 11, 9, 6, 0], "pesi");
+      ok(e.filter(q => q.tipo === "s").length <= 30, "singole " + seme);
+      ok(sparse.filter(q => q.lettura).length >= 15, "lettura " + seme);
+      ok(e.some(q => q.tipo === "yn"), "Yes/No " + seme);
+      ok(M.unita(e).filter(u => M.corta(u[0])).length <= 3, "corte " + seme);
+      eq(new Set(e.slice(-5).map(q => q.caso)).size, 1, "case study in fondo");
+    }
+  });
   t("elenco di id: i gruppi Yes/No tornano interi", () => {
     eq(M.scegli(banca, { n: 0, ids: ["g2"], seme: 1 }).map(q => q.id), ["g1", "g2", "g3"]);
     eq(M.scegli(banca, { n: 0, ids: ["c3"], seme: 1 }).length, 5);
@@ -104,10 +129,11 @@
     ok(!M.valida(Object.assign({}, s, { esami: [3] })));
     ok(!M.valida(Object.assign({}, s, { domande: [] })));
   });
-  t("punteggio su 1000, si passa a 700", () => {
-    eq(M.punteggio([true, true, true, false]), { punteggio: 750, superato: true, giuste: 3, totale: 4 });
-    eq(M.punteggio([true, false, false]).superato, false);
-    eq(M.punteggio([]).punteggio, 0);
+  t("percentuale, si passa con l'80%", () => {
+    eq(M.punteggio([true, true, true, false]), { percentuale: 75, superato: false, giuste: 3, totale: 4 });
+    eq(M.punteggio([true, true, true, true, false]).superato, true);
+    eq(M.punteggio([true, true, true, true, false]).percentuale, 80);
+    eq(M.punteggio([]).percentuale, 0);
   });
 
   // --- progressi

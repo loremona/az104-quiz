@@ -65,6 +65,7 @@
       h("button", { class: "btn pieno", onclick: () => { chiudiFinestra(); si(); } }, etichetta || "Conferma"))]);
   }
   function nomePart(p) { return (/^\d/.test(p) ? "Part " + p + " · " : "") + (D.parti[p] || p); }
+  const rif = q => q.rif || q.part; // Part degli appunti dove si studia la domanda (i case study puntano lì)
   function sezione(part, n) {
     const a = D.appunti[part];
     return a && n ? a.sezioni.find(x => x.n === n) : null;
@@ -327,8 +328,8 @@
     if (lista.children.length) box.appendChild(lista);
     if (q.spiegazione) box.appendChild(h("div", { class: "appunti", html: window.md(q.spiegazione) }));
     const azioni = h("div", { class: "azioni-sol" });
-    if (sezione(q.part, q.sezione)) azioni.appendChild(h("button", { class: "btn pieno", onclick: () => apriConcetto(q.part, q.sezione) },
-      "Rivedi il concetto → " + q.part + " §" + q.sezione));
+    if (sezione(rif(q), q.sezione)) azioni.appendChild(h("button", { class: "btn pieno", onclick: () => apriConcetto(rif(q), q.sezione) },
+      "Rivedi il concetto → " + rif(q) + " §" + q.sezione));
     if (q.fonte) azioni.appendChild(h("a", { class: "btn", href: q.fonte, target: "_blank", rel: "noopener" }, "Microsoft Learn ↗"));
     azioni.appendChild(h("button", { class: "btn", onclick: () => segnala(q) }, "Segnala domanda"));
     if (opzioni && opzioni.extra) azioni.appendChild(opzioni.extra);
@@ -364,7 +365,7 @@
 
   // --- intestazione di una domanda ----------------------------------------------------------------
   function testaDomanda(q, i, n) {
-    const sz = sezione(q.part, q.sezione);
+    const sz = sezione(rif(q), q.sezione);
     return h("div", { class: "testa-domanda" }, h("span", { class: "num" }, "Domanda " + (i + 1) + " di " + n),
       h("span", {}, nomePart(q.part)), sz ? h("span", {}, "§" + q.sezione + " " + sz.titolo) : null,
       h("span", {}, NOMI_TIPO[q.tipo] || ""), h("span", { class: "spazio" }),
@@ -384,7 +385,7 @@
     if (sessione) main.appendChild(card("Esercitazione in corso", "Domanda " + (sessione.i + 1) + " di " + sessione.domande.length + ".", "Riprendi", () => mostra("esercitazione")));
     main.appendChild(card("Studia", "Gli appunti per Part e sezione, con le domande di ogni sezione.", "Apri gli appunti", () => mostra("studia")));
     main.appendChild(card("Esercitazione", "Scegli quante domande, mischiate o per argomento, e anche solo i formati nuovi (completa, collega, diagramma).", "Nuova esercitazione", () => { sessione = null; mostra("esercitazione"); }));
-    main.appendChild(card("Esame", "50 domande, 100 minuti, nessuna soluzione fino alla consegna. Punteggio su 1000, si passa a 700.", "Vai all'esame", () => mostra("esame")));
+    main.appendChild(card("Esame", "50 domande, 100 minuti, nessuna soluzione fino alla consegna. Obiettivo: almeno l'" + M.SOGLIA + "% di risposte giuste.", "Vai all'esame", () => mostra("esame")));
   }
 
   // --- esercitazione ---------------------------------------------------------------------------------
@@ -461,15 +462,15 @@
     const giuste = ids.filter(id => ss.esiti[id]).length;
     const sbagliate = ids.filter(id => !ss.esiti[id]);
     const carta = h("div", { class: "carta" }, h("h1", {}, "Riepilogo"),
-      h("p", { class: "punteggio " + (pct(giuste, ids.length) >= 70 ? "ok" : "ko") }, pct(giuste, ids.length) + "%"),
+      h("p", { class: "punteggio " + (pct(giuste, ids.length) >= M.SOGLIA ? "ok" : "ko") }, pct(giuste, ids.length) + "%"),
       h("p", {}, giuste + " giuste su " + ids.length + "."));
     if (sbagliate.length) {
       carta.appendChild(h("h2", {}, "Da rivedere"));
       const ul = h("ul", {});
       for (const id of sbagliate) {
-        const q = PER_ID[id], sz = sezione(q.part, q.sezione);
+        const q = PER_ID[id], sz = sezione(rif(q), q.sezione);
         ul.appendChild(h("li", {}, q.testo.split("\n")[0].slice(0, 110), " ",
-          sz ? h("a", { href: "#", onclick: e => { e.preventDefault(); apriConcetto(q.part, q.sezione); } }, "(" + q.part + " §" + q.sezione + " " + sz.titolo + ")") : null));
+          sz ? h("a", { href: "#", onclick: e => { e.preventDefault(); apriConcetto(rif(q), q.sezione); } }, "(" + rif(q) + " §" + q.sezione + " " + sz.titolo + ")") : null));
       }
       carta.appendChild(ul);
     }
@@ -487,8 +488,9 @@
         h("ul", {}, h("li", {}, n + " domande: " + (n - 5) + " sparse pesate come l'esame (identità, storage, compute, rete, monitoraggio) e 1 case study da 5 in fondo."),
           h("li", {}, "100 minuti. Il tempo scorre anche se chiudi la pagina."),
           h("li", {}, "Nessuna soluzione fino alla consegna. Puoi segnare le domande e tornarci dal riepilogo."),
-          h("li", {}, "Punteggio = giuste / totale × 1000. Si passa con 700."),
-          h("li", {}, "Le domande senza risposta contano come sbagliate nel punteggio, ma non finiscono tra le Sbagliate da ripassare.")),
+          h("li", {}, "Risultato in percentuale di risposte giuste. Obiettivo: " + M.SOGLIA + "%."),
+          h("li", {}, "Come all'esame vero: tanti formati (non più di 30 a risposta singola), almeno 15 domande con materiale da leggere, almeno una serie Yes/No e un case study in fondo."),
+          h("li", {}, "Le domande senza risposta contano come sbagliate nel risultato, ma non finiscono tra le Sbagliate da ripassare.")),
         h("div", { class: "piede" }, h("button", { class: "btn pieno", onclick: iniziaEsame }, "Inizia l'esame"))));
       const vecchi = stato.esami.slice(-5).reverse();
       if (vecchi.length) main.appendChild(h("div", { class: "carta" }, h("h2", {}, "Ultimi esami"), tabellaEsami(vecchi)));
@@ -587,7 +589,7 @@
       if (M.completa(PER_ID[id], esame.risposte[id])) registra(PER_ID[id], esiti[i]);
     });
     const secondi = Math.round((Math.min(Date.now(), esame.fine) - esame.inizio) / 1000);
-    stato.esami.push({ data: Date.now(), punteggio: p.punteggio, giuste: p.giuste, totale: p.totale, secondi, aree });
+    stato.esami.push({ data: Date.now(), percentuale: p.percentuale, giuste: p.giuste, totale: p.totale, secondi, aree });
     salva();
     Object.assign(esame, { consegnato: true, riepilogo: false, esiti, risultato: p, secondi, scaduto, rivedi: null });
     salvaEsame();
@@ -604,8 +606,8 @@
     const aree = {};
     esame.domande.forEach((id, i) => { const a = PER_ID[id].area; aree[a] = aree[a] || [0, 0]; aree[a][0] += esame.esiti[i] ? 1 : 0; aree[a][1] += 1; });
     main.appendChild(h("div", { class: "carta" }, h("h1", {}, "Risultato"),
-      h("div", { class: "punteggio " + (p.superato ? "ok" : "ko") }, p.punteggio + " / 1000"),
-      h("p", {}, (p.superato ? "Superato" : "Non superato (serve 700)") + " · " + p.giuste + " giuste su " + p.totale +
+      h("div", { class: "punteggio " + (p.superato ? "ok" : "ko") }, p.percentuale + "%"),
+      h("p", {}, (p.superato ? "Obiettivo raggiunto" : "Obiettivo non raggiunto (serve " + M.SOGLIA + "%)") + " · " + p.giuste + " giuste su " + p.totale +
         " · tempo " + Math.floor(esame.secondi / 60) + " min" + (esame.scaduto ? " (scaduto)" : "")),
       h("h2", {}, "Per area"), barreEsame(Object.entries(aree).map(([a, [g, t]]) => [D.aree[a] || a, g, t])),
       h("h2", { style: "margin-top:16px" }, "Revisione"), h("p", { class: "tenue" }, "Clicca una domanda per vedere la soluzione e il collegamento agli appunti."),
@@ -631,9 +633,9 @@
   }
 
   function tabellaEsami(lista) {
-    return h("table", { class: "semplice" }, h("thead", {}, h("tr", {}, h("th", {}, "Data"), h("th", {}, "Punteggio"), h("th", {}, "Giuste"), h("th", {}, "Tempo"))),
+    return h("table", { class: "semplice" }, h("thead", {}, h("tr", {}, h("th", {}, "Data"), h("th", {}, "Risultato"), h("th", {}, "Giuste"), h("th", {}, "Tempo"))),
       h("tbody", {}, lista.map(e => h("tr", {}, h("td", {}, new Date(e.data).toLocaleString("it-IT")),
-        h("td", {}, h("strong", { style: "color:" + (e.punteggio >= 700 ? "var(--giusto)" : "var(--sbagliato)") }, String(e.punteggio))),
+        h("td", {}, h("strong", { style: "color:" + (percentuale(e) >= M.SOGLIA ? "var(--giusto)" : "var(--sbagliato)") }, percentuale(e) + "%")),
         h("td", {}, e.giuste + "/" + e.totale), h("td", {}, Math.round((e.secondi || 0) / 60) + " min")))));
   }
 
@@ -665,6 +667,8 @@
       h("div", { class: "traccia" }, h("div", { class: "riempi", style: "width:" + pct(g, t) + "%" })),
       h("span", { class: "tenue" }, g + "/" + t + " giuste (" + pct(g, t) + "%)"))));
   }
+  // Esami salvati prima della percentuale: avevano il punteggio su 1000.
+  function percentuale(e) { return typeof e.percentuale === "number" ? e.percentuale : Math.round((e.punteggio || 0) / 10); }
   function vistaStatistiche(main) {
     const st = M.statistiche(stato, D.domande);
     main.appendChild(h("div", { class: "carta" }, h("h1", {}, "Statistiche"),
@@ -726,7 +730,7 @@
       const sz = sezione(part, n);
       const numerate = a.sezioni.filter(x => x.n);
       const k = numerate.indexOf(sz);
-      const domande = D.domande.filter(q => q.part === part && q.sezione === n).length;
+      const domande = D.domande.filter(q => rif(q) === part && q.sezione === n).length;
       const chiave = part + "-" + n;
       testo.appendChild(h("h1", {}, (sz.segno ? sz.segno + " " : "") + n + ". " + sz.titolo));
       if (sz.segno === "○") testo.appendChild(h("p", { class: "tenue" }, "Sezione fuori programma: utile come contesto, non serve per l'esame."));

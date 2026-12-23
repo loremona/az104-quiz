@@ -10,7 +10,7 @@ STUDIO = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.home() / 
 RE_SEZ = re.compile(r"^## (?:(\d+)\.\s*)?(.+?)\s*([★◐○])?\s*$")
 NOMI_PART = {"01": "Fondamenti", "02": "Identity", "03": "Governance", "04": "Backup e resilienza", "05": "Storage",
              "06": "Networking", "07": "VM e scale set", "08": "App Service e container", "10": "Monitoring",
-             "11": "IaC (ARM, Bicep, CLI)", "S1": "Simulazione 1", "S2": "Simulazione 2"}
+             "11": "IaC (ARM, Bicep, CLI)", "S1": "Simulazione 1", "S2": "Simulazione 2", "CS": "Case study"}
 
 
 def segni(part):

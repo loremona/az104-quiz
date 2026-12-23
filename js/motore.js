@@ -3,6 +3,7 @@
   "use strict";
   const PESI_ESAME = { ID: 11, ST: 8, CO: 11, NE: 9, MO: 6 }; // 45 sparse + 1 case study da 5 = 50
   const NUOVI = new Set(["c", "k", "d"]);
+  const SOGLIA = 80; // percentuale per superare l'esame
 
   function rng(seme) { // mulberry32
     let a = (seme >>> 0) || 1;
@@ -118,28 +119,68 @@
     return out;
   }
 
+  // Regole dell'esame: max 30 a risposta singola, almeno 15 sparse con materiale da leggere, almeno una serie
+  // Yes/No, max 3 domande corte (testo sotto i 100 caratteri senza niente da leggere). Pesi per area fissi.
+  const ESAME = { singole: 30, lettura: 15, corte: 3 };
+  const corta = q => !q.lettura && (q.testo || "").length < 100;
+  const singole = u => u.filter(q => q.tipo === "s").length;
+  const daLeggere = u => u.filter(q => q.lettura).length;
+
+  function tentativoEsame(blocchi, caso, r) {
+    const tot = Object.values(PESI_ESAME).reduce((a, b) => a + b, 0);
+    const maxS = ESAME.singole - singole(caso);
+    const presi = new Set(), out = [];
+    let s = 0, corte = 0, lett = 0;
+    const per = {};
+    for (const a in PESI_ESAME) per[a] = 0;
+    const entra = (b, rigido) => {
+      const a = b[0].area;
+      if (presi.has(b) || per[a] + b.length > PESI_ESAME[a]) return false;
+      if (rigido && (s + singole(b) > maxS || (corta(b[0]) && corte >= ESAME.corte))) return false;
+      presi.add(b); out.push(b); per[a] += b.length; s += singole(b); lett += daLeggere(b); corte += corta(b[0]) ? 1 : 0;
+      return true;
+    };
+    const yn = mescola(blocchi.filter(b => b[0].tipo === "yn"), r);
+    for (const b of yn) if (entra(b, true)) break;
+    for (const a of mescola(Object.keys(PESI_ESAME), r)) {
+      const qui = mescola(blocchi.filter(b => b[0].area === a), r);
+      const quota = Math.ceil(PESI_ESAME[a] * ESAME.lettura / tot) + 1;
+      for (const b of qui) if (per[a] < quota && daLeggere(b) && entra(b, true)) continue;
+      const capS = Math.ceil(PESI_ESAME[a] * maxS / tot);
+      let sQui = out.filter(u => u[0].area === a).reduce((n, u) => n + singole(u), 0);
+      for (const b of qui) {
+        if (per[a] === PESI_ESAME[a]) break;
+        if (singole(b) && sQui + singole(b) > capS) continue;
+        if (entra(b, true)) sQui += singole(b);
+      }
+      for (const b of qui) { if (per[a] === PESI_ESAME[a]) break; entra(b, true); }
+      for (const b of qui) { if (per[a] === PESI_ESAME[a]) break; entra(b, false); }
+    }
+    const casoS = singole(caso), errori = Math.max(0, s + casoS - ESAME.singole) + Math.max(0, corte - ESAME.corte)
+      + Math.max(0, ESAME.lettura - lett) + (out.some(b => b[0].tipo === "yn") || !yn.length ? 0 : 1);
+    return { out, errori };
+  }
+
   function scegliEsame(domande, seme) {
     const r = rng(seme || Date.now());
-    const blocchi = unita(domande.filter(q => !q.caso));
-    const out = [];
-    for (const [area, quante] of Object.entries(PESI_ESAME)) {
-      let n = 0;
-      for (const b of mescola(blocchi.filter(b => b[0].area === area), r)) {
-        if (n + b.length > quante) continue;
-        out.push(...b); n += b.length;
-        if (n === quante) break;
-      }
+    const blocchi = unita(domande.filter(q => !q.caso && PESI_ESAME[q.area]));
+    const casi = unita(domande.filter(q => q.caso));
+    let meglio = null;
+    for (let i = 0; i < 60; i++) {
+      const caso = casi.length ? casi[Math.floor(r() * casi.length)] : [];
+      const t = tentativoEsame(blocchi, caso, r);
+      if (!meglio || t.errori < meglio.errori) meglio = Object.assign(t, { caso });
+      if (!meglio.errori) break;
     }
     const sparse = [];
-    for (const b of mescola(unita(out), r)) sparse.push(...b);
-    const casi = mescola(unita(domande.filter(q => q.caso)), r);
-    return casi.length ? sparse.concat(casi[0]) : sparse;
+    for (const b of mescola(meglio.out, r)) sparse.push(...b);
+    return sparse.concat(meglio.caso);
   }
 
   function punteggio(esiti) {
     const giuste = esiti.filter(Boolean).length, totale = esiti.length;
-    const p = totale ? Math.round(1000 * giuste / totale) : 0;
-    return { punteggio: p, superato: p >= 700, giuste, totale };
+    const p = totale ? Math.round(100 * giuste / totale) : 0;
+    return { percentuale: p, superato: p >= SOGLIA, giuste, totale };
   }
 
   // --- progressi ---------------------------------------------------------------------------------
@@ -199,5 +240,5 @@
   }
 
   window.Motore = { rng, mescola, valuta, completa, risposteCollega, ordineOpzioni, unita, filtra, scegli, scegliEsame,
-    punteggio, statoVuoto, registra, statistiche, valida, unisci, PESI_ESAME };
+    punteggio, statoVuoto, registra, statistiche, valida, unisci, PESI_ESAME, SOGLIA, ESAME, corta };
 })();
